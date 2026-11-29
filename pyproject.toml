@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pe-doctor"
+version = "1.0.5"
+description = "Diagnose and restore broken PE/DLL files: XOR encryption, wiped export tables, bad entry points, truncated sections."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "gem3match-dev" }]
+keywords = ["pe", "dll", "reverse-engineering", "windows", "malware-analysis", "binary", "restore"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Disassemblers",
+    "Topic :: Security",
+]
+dependencies = ["capstone>=5.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+pe-doctor = "pe_doctor:cli"
+pe-restore = "pe_restore:cli"
+
+[project.urls]
+Homepage = "https://github.com/gem3match-dev/match3-canvas-engine/blob/main/pe-doctor-tool.md"
+Source = "https://github.com/gem3match-dev/match3-canvas-engine"
+
+[tool.setuptools]
+py-modules = ["pe_doctor", "pe_restore"]
