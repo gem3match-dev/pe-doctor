@@ -2,6 +2,10 @@
 
 **Diagnose and restore broken PE/DLL files.** Two command-line tools, no GUI, one dependency.
 
+[![PyPI](https://img.shields.io/badge/pypi-pe--doctor-blue)](https://pypi.org/project/pe-doctor/)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
+
 ```bash
 pip install pe-doctor
 ```
@@ -28,7 +32,7 @@ XOR 0x5A     entropy 6.235   disassembly coverage  0.2%
 
 Same entropy. 500× difference in decodable instructions. A tool that only measures entropy looks at a XOR-encrypted section and reports `clean`.
 
-So the decisive test here is **capstone disassembly coverage**, not entropy. And when `capstone` is missing, the tool says so instead of guessing — it reports `clean-partial`, never `clean`.
+So the decisive test here is **capstone disassembly coverage**, not entropy. You can verify the invariance yourself — `make_samples.py` generates an original and an XORed variant from the same synthetic PE, and the byte histograms are provably the same shape.
 
 ---
 
@@ -36,7 +40,7 @@ So the decisive test here is **capstone disassembly coverage**, not entropy. And
 
 **Structure** — DOS/PE signatures, `e_lfanew`, COFF header, OptionalHeader magic, section table truncation, section raw ranges past EOF, overlapping sections.
 
-**Semantics** — `IMAGE_FILE_DLL` bit vs. presence of an export directory, import directory resolvability, export table RVA inside readable bytes, entry point inside a section.
+**Semantics** — `IMAGE_FILE_DLL` bit vs. presence of an export directory (with an export table but no DLL bit, the loader treats the image as an EXE and `GetProcAddress` fails — a defect packers introduce constantly), import directory resolvability, export table RVA inside readable bytes, entry point inside a section.
 
 **Content** — per-section entropy, head entropy, padding-byte ratio, **capstone disassembly coverage** (code sections only), known packer signatures (UPX, Themida, VMProtect, ASPack, PECompact, MPRESS, Enigma, Obsidium, PEtite, FSG, MEW).
 
@@ -59,24 +63,34 @@ Seven production DLLs from a Windows install, **zero false positives**:
 
 Time scales linearly. A 30 MB NVIDIA decoder DLL takes 2 seconds.
 
-**Detection verified** — six corruption types constructed against real DLLs, each classified correctly:
+Windows executables also stay clean — `calc.exe`, `notepad.exe`, `cmd.exe` all exit 0. This matters because small EXEs legitimately carry near-all-zero `.data` and `.reloc` sections, and a naive wiped-section check flags them.
 
-| Corruption | Detected as |
-|---|---|
-| `.text` XOR 0x5A | `code-not-disassemblable` |
-| Export directory zeroed | `no-export-dir` |
-| Entry point → 0x7FFFFFF0 | `ep-outside-sections` |
-| Truncated to 60% | `section-out-of-range` ×8 |
-| Section zeroed | `wiped-sections` |
-| Clean file | `clean` |
+## Detection, on the shipped samples
 
-**Restoration verified** — three recovery paths return the file to a byte-identical SHA256:
+`python make_samples.py` builds eight fixtures from a hand-written synthetic PE. Each one is a single defect:
+
+| Sample | Defect | Detected as |
+|---|---|---|
+| `A0_original.dll` | none | exit 0, `no-import-dir` info only |
+| `A1_xor_text.dll` | `.text` XOR 0x5A | `code-not-disassemblable` |
+| `B1_no_export.dll` | export directory zeroed | `no-export-dir` |
+| `B2_no_dll_bit.dll` | DLL bit cleared, exports kept | `not-dll-but-exports` |
+| `C1_bad_ep.dll` | entry point → 0x7FFFFFF0 | `ep-outside-sections` |
+| `D1_truncated.dll` | truncated to 60% | `section-out-of-range` |
+| `E1_not_pe.dll` | `MZ` → `ZZ` | `not-mz` |
+| `E2_bad_lfanew.dll` | `e_lfanew` → 0x7FFFFFF0 | `no-pe-header` |
+
+All eight classify correctly. Run `python -m pytest tests/` to check.
+
+## Restoration, verified by hash
 
 | Path | Result |
 |---|---|
-| XOR brute-force | key 0x5A scored 1.000 (runner-up 0.053) → coverage 0.002 → 0.9995 |
-| Section transplant | coverage 0.2% → 100%, byte-identical to reference |
+| XOR brute force | key `0x5A` scored 1.000 (runner-up `0xA8` at 0.053) → coverage 0.002 → 0.9995 |
+| Section transplant | coverage 0.2% → 100%, SHA256 byte-identical to the reference |
 | Export table rebuild | exports 0 → 853, no blocking findings |
+
+The transplant result is the one that matters: the repaired file hashes to the same SHA256 as the original `advapi32.dll`. Not "it loads" — byte-identical.
 
 ---
 
@@ -112,18 +126,24 @@ These boundaries are part of the tool, not a defect. A tool that claims to fix a
 
 ---
 
+## Install from source
+
+```bash
+git clone https://github.com/gem3match-dev/pe-doctor.git
+cd pe-doctor
+pip install -e .
+python make_samples.py        # build the test fixtures
+python -m pytest tests/ -v
+```
+
+**CI** is defined in `ci/github-actions-tests.yml`. It is not active because the token used to publish this repo has only the `repo` scope and GitHub requires `workflow` to write under `.github/workflows/`. Move it there to enable.
+
+---
+
 ## Requirements
 
 Python 3.9+ · `capstone>=5.0` (installed automatically)
 
 `pefile` is **not** used — PE parsing is hand-written so every field offset is controlled, printable, and checkable.
-
----
-
-## Links
-
-- **Source / full docs:** https://github.com/gem3match-dev/match3-canvas-engine/blob/main/pe-doctor-tool.md
-- **Releases:** https://github.com/gem3match-dev/match3-canvas-engine/releases
-- **Issues:** https://github.com/gem3match-dev/match3-canvas-engine/issues
 
 MIT licensed.
