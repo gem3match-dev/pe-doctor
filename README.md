@@ -6,6 +6,16 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
 
+### Download and run — no Python needed
+
+**[pe-doctor.exe (9.5 MB)](https://github.com/gem3match-dev/pe-doctor/releases/latest)** — standalone Windows binary. Double-click is not enough for a CLI, so: open a terminal, run it.
+
+```
+pe-doctor.exe diagnose suspect.dll
+```
+
+### Or from PyPI
+
 ```bash
 pip install pe-doctor
 ```
