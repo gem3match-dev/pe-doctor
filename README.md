@@ -146,4 +146,10 @@ Python 3.9+ · `capstone>=5.0` (installed automatically)
 
 `pefile` is **not** used — PE parsing is hand-written so every field offset is controlled, printable, and checkable.
 
+## Other tools
+
+I also maintain a local-TTS pipeline, a hand-written Canvas match-3 engine, and a print-exact A4 PDF generator: [match3-canvas-engine](https://github.com/gem3match-dev/match3-canvas-engine)
+
+---
+
 MIT licensed.
