@@ -1,0 +1,66 @@
+# NOT ACTIVE YET — to enable CI, move this file to .github/workflows/tests.yml
+#
+# It is kept here because the API token used to publish this repository has
+# only the `repo` scope, and GitHub refuses to create files under
+# .github/workflows/ without the `workflow` scope.
+#
+# To activate:  git mv ci/github-actions-tests.yml .github/workflows/tests.yml
+#               git commit -m "enable CI" && git push
+#
+# What it does: runs the test suite on ubuntu/windows/macos x python 3.9/3.11/3.12,
+# then smoke-tests the CLI against a real Windows DLL and checks that a clean
+# file exits 0.
+
+# This workflow runs the test suite on every push and pull request.
+# A repo with a passing CI badge is a different thing to a reader than one without.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install capstone pytest
+          python -m pip install -e .
+
+      - name: Run tests
+        run: python -m pytest tests/ -v
+
+      - name: Smoke test the CLI on a real binary
+        if: runner.os == 'Windows'
+        run: |
+          pe-doctor diagnose C:\Windows\System32\advapi32.dll
+        continue-on-error: false
+
+      - name: Verify exit codes
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set +e
+          pe-doctor diagnose C:\Windows\System32\advapi32.dll > /dev/null 2>&1
+          rc=$?
+          echo "clean file exit code: $rc"
+          if [ "$rc" != "0" ]; then echo "expected 0 for a clean file"; exit 1; fi
