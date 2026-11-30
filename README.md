@@ -1,20 +1,37 @@
 # pe-doctor
 
-**Diagnose and restore broken PE/DLL files.** Two command-line tools, no GUI, one dependency.
+**Your DLL won't load. This tells you why, in one command.**
+
+If you got here from a search, find your error below and run the matching command.
+
+| The error you saw | What it usually means | Command |
+|---|---|---|
+| `ImportError: DLL load failed while importing _ssl` (or numpy, PyQt5, cryptography, torch) | A dependency of that `.pyd` is missing, or it was built for a different Python | `pe-doctor diagnose <path-to.pyd>` |
+| `DLL load failed: %1 is not a valid Win32 application` | 32-bit vs 64-bit mismatch somewhere in the chain | `pe-doctor diagnose suspect.dll` |
+| `The specified module could not be found` | An import points at a DLL that isn't on the search path | `pe-doctor diagnose suspect.dll` |
+| `The procedure entry point ... could not be located` | The DLL is an older/newer build than its caller expects | `pe-doctor diagnose suspect.dll` |
+| `DllRegisterServer entry point was not found` (regsvr32) | The file is not actually a COM server, or its export table was wiped | `pe-doctor diagnose suspect.dll` |
+| `The application was unable to start correctly (0xc000007b)` | Architecture or corrupt header | `pe-doctor diagnose app.exe` |
+| `Bad image format` | Same as above, from .NET | `pe-doctor diagnose suspect.dll` |
+
+It also works when you have a known-good copy to compare against:
+
+```bash
+pe-doctor compare broken.dll good.dll     # which section actually changed
+pe-restore auto broken.dll good.dll       # transplant only the damaged sections
+```
+
+Every check is structural — it reads the DOS/PE headers, import and export tables, section table and section contents, then says which one is broken and what the loader will do about it. No guessing, no "reinstall and hope".
+
+---
+
+**Two command-line tools, one dependency.** Works on Windows (and reads Windows binaries from Linux/macOS).
+
+**Prefer a GUI?** [PE Inspector for Windows](https://gem3matchdev.itch.io/pe-doctor-pro) — sections, imports, exports, strings, signature and hardening flags in one window, with entropy and decodable coverage side by side. A **free build** (10 MB download) reads the first 3 sections; the full build (12 MB download) reads everything and adds Copy report. No Python, no install.
 
 [![PyPI](https://img.shields.io/badge/pypi-pe--doctor-blue)](https://pypi.org/project/pe-doctor/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
-
-### Download and run — no Python needed
-
-**[pe-doctor.exe (9.5 MB)](https://github.com/gem3match-dev/pe-doctor/releases/latest)** — standalone Windows binary. Double-click is not enough for a CLI, so: open a terminal, run it.
-
-```
-pe-doctor.exe diagnose suspect.dll
-```
-
-### Or from PyPI
 
 ```bash
 pip install pe-doctor
@@ -155,11 +172,5 @@ python -m pytest tests/ -v
 Python 3.9+ · `capstone>=5.0` (installed automatically)
 
 `pefile` is **not** used — PE parsing is hand-written so every field offset is controlled, printable, and checkable.
-
-## Other tools
-
-I also maintain a local-TTS pipeline, a hand-written Canvas match-3 engine, and a print-exact A4 PDF generator: [match3-canvas-engine](https://github.com/gem3match-dev/match3-canvas-engine)
-
----
 
 MIT licensed.
