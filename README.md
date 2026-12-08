@@ -29,7 +29,7 @@ Every check is structural — it reads the DOS/PE headers, import and export tab
 
 **Prefer a GUI?** [PE Inspector for Windows](https://gem3matchdev.itch.io/pe-doctor-pro) — sections, imports, exports, strings, signature and hardening flags in one window, with entropy and decodable coverage side by side. A **free build** (10 MB download) reads the first 3 sections; the full build (12 MB download) reads everything and adds Copy report. No Python, no install.
 
-**Looking for paid tools instead of free ones?** I keep the measured list here: https://gem3match-dev.github.io/built-and-measured/
+**Looking for paid tools instead of free ones?** I keep the measured list here: https://gem3match-dev.github.io/store/
 
 [![PyPI](https://img.shields.io/badge/pypi-pe--doctor-blue)](https://pypi.org/project/pe-doctor/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
