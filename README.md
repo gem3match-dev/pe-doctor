@@ -2,6 +2,12 @@
 
 **Your DLL won't load. This tells you why, in one command.**
 
+> **Came here because `pip install pe-doctor` didn't tell you the rest?**
+> The command line is one half. If you would rather see the same results in a
+> window, there is a Windows GUI - [PE Inspector](https://gem3matchdev.itch.io/pe-doctor-pro).
+> The free build (10 MB) reads the first 3 sections; the $9 build (12 MB) reads
+> every section and adds Copy report.
+
 If you got here from a search, find your error below and run the matching command.
 
 | The error you saw | What it usually means | Command |
